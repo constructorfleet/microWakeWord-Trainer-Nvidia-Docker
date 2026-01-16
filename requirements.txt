@@ -22,7 +22,7 @@ piper-phonemize-cross==1.2.1
 
 # --- Notebook / tooling ---
 ipykernel==6.29.5
-jupyterlab==4.3.4
+jupyterlab==4.4.8
 ipywidgets==8.1.5
 matplotlib-inline==0.1.7
 rich==13.9.4
