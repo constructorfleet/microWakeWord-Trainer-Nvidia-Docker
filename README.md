@@ -121,3 +121,46 @@ If personal samples are found, you’ll see a message during training indicating
 
 This project builds upon the excellent work of [kahrendt/microWakeWord](https://github.com/kahrendt/microWakeWord).  
 Huge thanks to the original authors for their contributions to the open-source community!
+
+---
+
+## 🛠️ Scripted Workflow (Headless Option)
+
+Prefer running everything without Jupyter? Each major notebook cell now has a matching script under [scripts](scripts):
+
+- [scripts/setup.py](scripts/setup.py) – installs extra deps, clones microWakeWord, and reports CUDA availability.
+- [scripts/download_datasets.py](scripts/download_datasets.py) – fetches MIT RIR, AudioSet, FMA, MUSAN, full FSD50K, and the negative feature archives.
+- [scripts/generate_samples.py](scripts/generate_samples.py) – runs Piper to synthesize wake-word audio.
+- [scripts/generate_similar_phonemes.py](scripts/generate_similar_phonemes.py) – creates a negative dataset of near-miss phrases via Piper TTS.
+- [scripts/generate_features.py](scripts/generate_features.py) – builds augmented spectrogram MMAPs (positives, muffled, personal, similar-phoneme, full FSD50K negatives).
+- [scripts/write_config.py](scripts/write_config.py) – writes `training_parameters.yaml` with sane weights for cough suppression.
+- [scripts/train.py](scripts/train.py) – launches `microwakeword.model_train_eval` with GPU-first + CPU fallback.
+- [scripts/run.py](scripts/run.py) – orchestrates every stage above in order.
+
+Example: run the full pipeline for “hey_tater” inside the repo root:
+
+```bash
+python scripts/run.py --wake-word hey_tater --workspace /data
+```
+
+Each script accepts `--help`, so you can rerun individual steps after tweaking parameters (for example, regenerate features after recording new personal samples). The notebook remains available if you still prefer the interactive UI.
+
+### Similar-Phoneme Negatives
+
+To help the model ignore phrases that sound like your wake word, provide a list of “near miss” phrases and let Piper synthesize them:
+
+```bash
+cat > similar_phrases.txt <<'EOF'
+hey tator
+hey titter
+hey data
+okay tater tot
+EOF
+
+python scripts/run.py \
+  --wake-word hey_tater \
+  --similar-phrases-file similar_phrases.txt \
+  --similar-samples-per-phrase 60
+```
+
+You can also pass `--similar-phrase "phrase"` flags inline. The generated WAVs live under `similar_phonemes_samples/`, get augmented into `similar_phonemes_features/`, and are automatically added to `training_parameters.yaml` with higher penalty weights so coughs and near-hits stop triggering false activations.
